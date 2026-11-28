@@ -103,18 +103,25 @@ BASE_HTML = """
         .tree-node { margin-left: 12px; border-left: 1px solid rgba(255,255,255,0.05); padding-left: 8px; margin-top: 4px; }
         .file-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: 6px; margin-top: 2px; transition: 0.2s; cursor: pointer; }
         .file-item:hover { background: rgba(59, 130, 246, 0.1); }
+        .file-item.active { background: rgba(59, 130, 246, 0.18); border: 1px solid rgba(59, 130, 246, 0.3); }
         .file-info { display: flex; align-items: center; gap: 8px; flex: 1; overflow: hidden; }
         .file-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-muted); transition: 0.2s; }
-        .file-item:hover .file-name { color: var(--text); }
+        .file-item:hover .file-name, .file-item.active .file-name { color: var(--text); }
         .file-meta { font-size: 10px; color: rgba(255,255,255,0.3); display: flex; gap: 8px; }
         .file-actions { display: none; gap: 4px; }
-        .file-item:hover .file-actions { display: flex; }
+        .file-item:hover .file-actions, .file-item.active .file-actions { display: flex; }
         .dir-actions { display: none; gap: 4px; margin-right: 8px; }
         details > summary:hover .dir-actions { display: flex; }
-        
+        .search-empty { display: none; padding: 24px; text-align: center; color: var(--text-muted); font-size: 12px; }
+
         .preview-pane { flex: 1; display: flex; flex-direction: column; background: #000; position: relative; }
+        .preview-toolbar { height: 40px; background: var(--bg-panel); border-bottom: 1px solid var(--border); display: none; align-items: center; padding: 0 12px; gap: 10px; font-size: 12px; backdrop-filter: blur(10px); flex-shrink: 0; }
+        .preview-toolbar.visible { display: flex; }
+        .preview-toolbar-name { flex: 1; color: var(--text-muted); font-size: 11px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
         iframe { flex: 1; width: 100%; border: none; }
         .preview-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--border); pointer-events: none; }
+        .upload-progress { display: none; margin-top: 8px; background: rgba(0,0,0,0.4); border-radius: 4px; overflow: hidden; height: 4px; }
+        .upload-progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
         
         .admin-panel { width: 300px; background: var(--bg-panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; }
         .panel-header { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
@@ -128,32 +135,62 @@ BASE_HTML = """
         .toast { background: var(--bg-panel); backdrop-filter: blur(10px); border: 1px solid var(--border); padding: 12px 24px; border-radius: 8px; font-size: 13px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.5); animation: slideUp 0.3s ease forwards; }
         @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
         
-        #qr-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); z-index: 1000; align-items: center; justify-content: center; }
-        .modal-content { background: var(--bg); border: 1px solid var(--border); padding: 24px; border-radius: 12px; text-align: center; }
-        .qr-canvas { background: white; padding: 16px; border-radius: 8px; margin: 16px 0; }
+        #qr-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 1000; align-items: center; justify-content: center; padding: 16px; }
+        .modal-content { background: #121214; border: 1px solid var(--border); padding: 24px; border-radius: 12px; text-align: center; max-width: 90vw; width: 320px; box-shadow: 0 20px 40px rgba(0,0,0,0.8); }
+        .qr-canvas { background: white; padding: 12px; border-radius: 8px; margin: 16px auto; max-width: 100%; height: auto !important; }
+
+        .mobile-back-btn { display: none; }
+
+        @media (max-width: 1024px) {
+            .admin-panel { display: none !important; }
+            .sidebar { width: 300px; }
+        }
+
+        @media (max-width: 768px) {
+            body { height: 100vh; height: 100dvh; }
+            header { height: auto; min-height: 52px; padding: 8px 12px; flex-wrap: wrap; gap: 8px; }
+            .header-nav { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px; }
+            .header-buttons { display: flex; align-items: center; gap: 6px; }
+            .search-input { width: 100% !important; margin-top: 2px; }
+
+            .main-layout { position: relative; width: 100%; height: calc(100% - 90px); }
+            .sidebar { width: 100% !important; min-width: 100% !important; border-right: none; }
+            .preview-pane { display: none; width: 100%; height: 100%; }
+
+            /* When viewing a file preview on mobile, switch view smoothly */
+            .main-layout.show-preview .sidebar { display: none !important; }
+            .main-layout.show-preview .preview-pane { display: flex !important; }
+            .mobile-back-btn { display: inline-flex !important; }
+
+            .preview-toolbar { padding: 4px 8px; gap: 6px; height: auto; flex-wrap: wrap; }
+            .preview-toolbar .btn { padding: 4px 8px; font-size: 11px; }
+            .file-actions, .dir-actions { display: flex !important; }
+        }
     </style>
 </head>
 <body>
     <header>
-        <div style="display: flex; align-items: center; gap: 20px;">
+        <div class="header-nav">
             <div class="logo">🛡️ SECURE_FS</div>
-            {% if is_admin %}
-            <span class="badge badge-admin">Admin Matrix</span>
-            <form action="/admin/toggle_upload" method="post" style="margin: 0;">
-                <button type="submit" class="btn {% if uploads_enabled %}btn-primary{% endif %}">
-                    {% if uploads_enabled %}Disable Uploads{% else %}Enable Uploads{% endif %}
-                </button>
-            </form>
-            {% else %}
-            <span class="badge badge-client">Client Node</span>
-            {% endif %}
-            <a href="/tools" target="preview-frame" class="btn" onclick="document.getElementById('previewFrame').style.display='block'; document.getElementById('previewEmpty').style.display='none';">⚡ SecOps Arsenal</a>
-            <button onclick="showQR()" class="btn">📱 Show QR</button>
+            <div class="header-buttons">
+                {% if is_admin %}
+                <span class="badge badge-admin">Admin</span>
+                <form action="/admin/toggle_upload" method="post" style="margin: 0; display: inline;">
+                    <button type="submit" class="btn {% if uploads_enabled %}btn-primary{% endif %}" style="padding: 4px 8px; font-size: 11px;">
+                        {% if uploads_enabled %}Uploads ON{% else %}Uploads OFF{% endif %}
+                    </button>
+                </form>
+                {% else %}
+                <span class="badge badge-client">Client</span>
+                {% endif %}
+                <button onclick="openArsenal()" class="btn" style="padding: 4px 8px; font-size: 11px;">⚡ Arsenal</button>
+                <button onclick="showQR()" class="btn">📱 QR</button>
+            </div>
         </div>
         <input type="text" id="fileSearch" class="search-input" placeholder="Search Vault (Ctrl+K)...">
     </header>
 
-    <div class="main-layout">
+    <div class="main-layout" id="mainLayout">
         <aside class="sidebar">
             <div class="sidebar-header">
                 <span style="font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">File System</span>
@@ -162,25 +199,27 @@ BASE_HTML = """
                     <button onclick="toggleTree(false)" class="btn" style="padding: 4px 8px; font-size: 10px;">Shrink</button>
                 </div>
             </div>
-            
+
             {% if uploads_enabled or is_admin %}
             <div class="upload-zone">
-                <form action="/upload" method="post" enctype="multipart/form-data" id="uploadForm">
-                    <div class="drop-area" id="dropArea" onclick="document.getElementById('fileInput').click()">
-                        <span style="font-size: 24px; display: block; margin-bottom: 8px;">☁️</span>
-                        <span style="font-size: 12px; color: var(--text-muted);">Drag & Drop or Click to Upload</span>
-                        <input type="file" name="file" id="fileInput" style="display: none;" onchange="document.getElementById('uploadForm').submit()">
-                    </div>
-                </form>
+                <div class="drop-area" id="dropArea" onclick="document.getElementById('fileInput').click()">
+                    <span style="font-size: 24px; display: block; margin-bottom: 8px;">☁️</span>
+                    <span id="dropAreaText" style="font-size: 12px; color: var(--text-muted);">Drag & Drop or Click to Upload</span>
+                    <input type="file" name="file" id="fileInput" style="display: none;" onchange="handleFileUpload(this.files)">
+                </div>
+                <div class="upload-progress" id="uploadProgress">
+                    <div class="upload-progress-bar" id="uploadProgressBar"></div>
+                </div>
             </div>
             {% endif %}
 
             <div class="file-tree" id="treeContainer">
+                <div id="searchEmpty" class="search-empty">🔍 No matching files found</div>
                 {% macro render_tree(nodes) %}
                     {% for node in nodes %}
                         {% if node.type == 'dir' %}
                         <details class="tree-node group" open>
-                            <summary style="display: flex; justify-content: space-between; align-items: center;">
+                            <summary style="display: flex; justify-content: space-between; align-items: center;" title="Folder: {{node.name}}">
                                 <div>
                                     <span style="opacity: 0.5; margin-right: 8px; font-size: 10px;">▶</span>
                                     <span>📁 {{node.name}}</span>
@@ -192,16 +231,17 @@ BASE_HTML = """
                             <div>{{ render_tree(node.children) }}</div>
                         </details>
                         {% else %}
-                        <div class="file-item" data-name="{{ node.name.lower() }}">
-                            <div class="file-info" onclick="openPreview('/preview/{{node.path}}')">
+                        <div class="file-item" data-name="{{ node.name.lower() }}" data-path="{{ node.path }}" title="Modified: {{node.mtime}} • Size: {{node.size}}" onclick="selectFile(this, '{{node.path}}', '{{node.name}}')">
+                            <div class="file-info">
                                 <span>{% if node.encrypted %}🔐{% else %}📄{% endif %}</span>
                                 <span class="file-name">{{node.name}}</span>
                             </div>
                             <div class="file-meta">
                                 <span>{{node.size}}</span>
                             </div>
-                            <div class="file-actions">
+                            <div class="file-actions" onclick="event.stopPropagation()">
                                 <a href="/download/{{node.path}}" class="btn" style="padding: 2px 6px; font-size: 10px;" title="Download">⬇️</a>
+                                <button onclick="navigator.clipboard.writeText(window.location.origin + '/download/{{node.path}}'); showToast('Download link copied!')" class="btn" style="padding: 2px 6px; font-size: 10px;" title="Copy Link">🔗</button>
                                 {% if is_admin or uploads_enabled %}
                                 <button onclick="deleteFile('{{node.path}}')" class="btn" style="padding: 2px 6px; font-size: 10px; color: var(--danger); border-color: rgba(239,68,68,0.3);" title="Delete">🗑️</button>
                                 {% endif %}
@@ -215,11 +255,20 @@ BASE_HTML = """
         </aside>
 
         <main class="preview-pane">
-            <div class="preview-empty" id="previewEmpty">
-                <span style="font-size: 48px; margin-bottom: 16px;">🔍</span>
-                <span style="font-size: 14px; letter-spacing: 1px;">Select a file to preview</span>
+            <div class="preview-toolbar" id="previewToolbar">
+                <button onclick="closePreview()" class="btn mobile-back-btn" style="padding: 3px 8px; font-size: 11px; background: rgba(59,130,246,0.2); color: var(--accent); border-color: rgba(59,130,246,0.4);" title="Back to files">← Files</button>
+                <span id="previewTitle" class="preview-toolbar-name"></span>
+                <button onclick="copyPreviewLink()" class="btn" style="padding: 3px 8px; font-size: 11px;" title="Copy shareable link">🔗 Share</button>
+                <a id="previewDownloadBtn" href="#" class="btn" style="padding: 3px 8px; font-size: 11px;" title="Download file">⬇️ Download</a>
+                <a id="previewExternalBtn" href="#" target="_blank" class="btn" style="padding: 3px 8px; font-size: 11px;" title="Open in new window">↗️ New Tab</a>
+                <button onclick="closePreview()" class="btn" style="padding: 3px 8px; font-size: 11px;" title="Close preview">✕</button>
             </div>
-            <iframe name="preview-frame" id="previewFrame" style="display:none;" onload="if(this.src && this.src !== window.location.href){ this.style.display='block'; document.getElementById('previewEmpty').style.display='none'; }"></iframe>
+            <div class="preview-empty" id="previewEmpty">
+                <span style="font-size: 44px; margin-bottom: 12px; opacity: 0.5;">📄</span>
+                <span style="font-size: 14px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.5px;">Select a file to preview</span>
+                <span style="font-size: 11px; color: rgba(255,255,255,0.25); margin-top: 4px;">Click any file in the explorer</span>
+            </div>
+            <iframe name="preview-frame" id="previewFrame" style="display:none;" onload="if(this.src && this.src !== window.location.href && this.src !== 'about:blank'){ this.style.display='block'; document.getElementById('previewEmpty').style.display='none'; }"></iframe>
         </main>
 
         {% if is_admin %}
@@ -249,7 +298,7 @@ BASE_HTML = """
 
     <script>
         function toggleTree(expand) { document.querySelectorAll('details').forEach(d => d.open = expand); }
-        
+
         async function deleteFile(path) {
             if(!confirm('Are you sure you want to delete this file?')) return;
             try {
@@ -258,30 +307,126 @@ BASE_HTML = """
                 else showToast('Failed to delete file');
             } catch(e) { showToast('Error deleting file'); }
         }
-        
-        function openPreview(url) {
-            document.getElementById('previewFrame').src = url;
+
+        let currentFilePath = '';
+        function selectFile(el, path, name) {
+            document.querySelectorAll('.file-item').forEach(item => item.classList.remove('active'));
+            if(el) el.classList.add('active');
+            currentFilePath = path;
+
+            document.getElementById('previewTitle').innerText = name;
+            const dl = document.getElementById('previewDownloadBtn');
+            if(dl) {
+                dl.style.display = 'inline-flex';
+                dl.href = '/download/' + path;
+            }
+            document.getElementById('previewExternalBtn').href = '/preview/' + path;
+            document.getElementById('previewToolbar').classList.add('visible');
+
+            document.getElementById('previewFrame').src = '/preview/' + path;
             document.getElementById('previewFrame').style.display='block';
             document.getElementById('previewEmpty').style.display='none';
+
+            const layout = document.getElementById('mainLayout');
+            if(layout) layout.classList.add('show-preview');
+        }
+
+        function openArsenal() {
+            document.querySelectorAll('.file-item').forEach(item => item.classList.remove('active'));
+            currentFilePath = '';
+            document.getElementById('previewTitle').innerText = '⚡ SecOps Arsenal';
+            const dl = document.getElementById('previewDownloadBtn');
+            if(dl) dl.style.display = 'none';
+            document.getElementById('previewExternalBtn').href = '/tools';
+            document.getElementById('previewToolbar').classList.add('visible');
+
+            document.getElementById('previewFrame').src = '/tools';
+            document.getElementById('previewFrame').style.display='block';
+            document.getElementById('previewEmpty').style.display='none';
+
+            const layout = document.getElementById('mainLayout');
+            if(layout) layout.classList.add('show-preview');
+        }
+
+        function closePreview() {
+            document.querySelectorAll('.file-item').forEach(item => item.classList.remove('active'));
+            document.getElementById('previewFrame').src = 'about:blank';
+            document.getElementById('previewFrame').style.display = 'none';
+            document.getElementById('previewToolbar').classList.remove('visible');
+            document.getElementById('previewEmpty').style.display = 'flex';
+            const layout = document.getElementById('mainLayout');
+            if(layout) layout.classList.remove('show-preview');
+            currentFilePath = '';
+        }
+
+        function copyPreviewLink() {
+            if (!currentFilePath) return;
+            navigator.clipboard.writeText(window.location.origin + '/preview/' + currentFilePath);
+            showToast('Preview link copied!');
+        }
+
+        function handleFileUpload(files) {
+            if (!files || files.length === 0) return;
+            const formData = new FormData();
+            formData.append('file', files[0]);
+
+            const progress = document.getElementById('uploadProgress');
+            const progressBar = document.getElementById('uploadProgressBar');
+            const dropText = document.getElementById('dropAreaText');
+            if(progress) progress.style.display = 'block';
+            if(dropText) dropText.innerText = 'Uploading ' + files[0].name + '...';
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/upload', true);
+            xhr.upload.onprogress = function(e) {
+                if (e.lengthComputable && progressBar) {
+                    const percent = (e.loaded / e.total) * 100;
+                    progressBar.style.width = percent + '%';
+                }
+            };
+            xhr.onload = function() {
+                if (xhr.status === 200 || xhr.status === 302 || xhr.status === 303) {
+                    showToast('Upload complete!');
+                    window.location.reload();
+                } else {
+                    showToast('Upload failed');
+                    if(progress) progress.style.display = 'none';
+                    if(dropText) dropText.innerText = 'Drag & Drop or Click to Upload';
+                }
+            };
+            xhr.onerror = function() {
+                showToast('Upload error');
+                if(progress) progress.style.display = 'none';
+                if(dropText) dropText.innerText = 'Drag & Drop or Click to Upload';
+            };
+            xhr.send(formData);
         }
 
         const searchInput = document.getElementById('fileSearch');
         searchInput.addEventListener('input', (e) => {
             const term = e.target.value.toLowerCase();
+            let visibleCount = 0;
             document.querySelectorAll('.file-item').forEach(item => {
                 const match = item.getAttribute('data-name').includes(term);
                 item.style.display = match ? 'flex' : 'none';
-                if (match && term.length > 0) {
+                if (match) {
+                    visibleCount++;
                     let p = item.closest('details');
                     while (p) { p.open = true; p = p.parentElement.closest('details'); }
                 }
             });
+            const emptyEl = document.getElementById('searchEmpty');
+            if (emptyEl) {
+                emptyEl.style.display = (visibleCount === 0 && term.length > 0) ? 'block' : 'none';
+            }
         });
 
         document.addEventListener('keydown', e => {
             if (e.ctrlKey && e.key === 'k') { e.preventDefault(); searchInput.focus(); }
-            if (e.key === 'Escape') { 
+            if (e.key === 'Escape') {
                 document.getElementById('qr-modal').style.display='none';
+                const sidebar = document.querySelector('.sidebar');
+                if (sidebar) sidebar.classList.remove('mobile-open');
                 searchInput.blur();
             }
         });
@@ -309,8 +454,7 @@ BASE_HTML = """
             dropArea.addEventListener('drop', e => {
                 const dt = e.dataTransfer;
                 if (dt.files && dt.files.length > 0) {
-                    document.getElementById('fileInput').files = dt.files;
-                    document.getElementById('uploadForm').submit();
+                    handleFileUpload(dt.files);
                 }
             }, false);
         }
@@ -385,9 +529,11 @@ TOOLS_HTML = """
         .flex-row { display: flex; gap: 8px; }
         .flex-1 { flex: 1; }
         
-        .chat-box { height: 200px; overflow-y: auto; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
-        .chat-msg { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-size: 12px; }
-        .chat-header { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 10px; font-weight: bold; }
+        .chat-box { height: 250px; overflow-y: auto; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .chat-msg { max-width: 80%; padding: 8px 12px; border-radius: 8px; font-size: 12px; display: flex; flex-direction: column; }
+        .chat-msg.sent { align-self: flex-end; background: #005c4b; border: 1px solid rgba(255,255,255,0.15); color: #e9edef; border-top-right-radius: 2px; }
+        .chat-msg.received { align-self: flex-start; background: #202c33; border: 1px solid rgba(255,255,255,0.1); color: #e9edef; border-top-left-radius: 2px; }
+        .chat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 10px; gap: 12px; opacity: 0.8; }
     </style>
 </head>
 <body>
@@ -482,19 +628,44 @@ TOOLS_HTML = """
             } catch(e) { alert("Invalid JSON"); }
         }
 
+        let myClientId = localStorage.getItem('secops_client_id');
+        if (!myClientId) {
+            myClientId = 'client_' + Math.random().toString(36).substring(2, 9);
+            localStorage.setItem('secops_client_id', myClientId);
+        }
+
         async function fetchChat() {
             try {
                 const res = await fetch('/api/chat');
                 const chat = await res.json();
                 let html = '';
                 for (const msg of chat) {
-                    html += `<div class="chat-msg">
-                        <div class="chat-header">
-                            <span style="color: ${msg.ip === '127.0.0.1' ? 'var(--danger)' : 'var(--accent)'}">${msg.ip}</span>
-                            <span style="color: var(--text-muted)">${msg.time}</span>
-                        </div>
-                        <div style="font-family: monospace; word-break: break-word;">${msg.msg}</div>
-                    </div>`;
+                    const isSelf = msg.sender_id === myClientId;
+                    const msgDiv = document.createElement('div');
+                    msgDiv.className = 'chat-msg ' + (isSelf ? 'sent' : 'received');
+
+                    const headerDiv = document.createElement('div');
+                    headerDiv.className = 'chat-header';
+
+                    const ipSpan = document.createElement('span');
+                    ipSpan.style.color = isSelf ? '#a7f3d0' : '#93c5fd';
+                    ipSpan.textContent = isSelf ? 'You (' + (msg.ip || 'Local') + ')' : msg.ip;
+
+                    const timeSpan = document.createElement('span');
+                    timeSpan.style.opacity = '0.7';
+                    timeSpan.textContent = msg.time;
+
+                    headerDiv.appendChild(ipSpan);
+                    headerDiv.appendChild(timeSpan);
+
+                    const contentDiv = document.createElement('div');
+                    contentDiv.style.fontFamily = 'monospace';
+                    contentDiv.style.wordBreak = 'break-word';
+                    contentDiv.textContent = msg.msg;
+
+                    msgDiv.appendChild(headerDiv);
+                    msgDiv.appendChild(contentDiv);
+                    html += msgDiv.outerHTML;
                 }
                 const box = document.getElementById('chatBox');
                 const isScrolledToBottom = box.scrollHeight - box.clientHeight <= box.scrollTop + 1;
@@ -502,7 +673,7 @@ TOOLS_HTML = """
                 if (isScrolledToBottom) box.scrollTop = box.scrollHeight;
             } catch (e) {}
         }
-        
+
         async function sendChat(e) {
             e.preventDefault();
             const msg = val('chatInput');
@@ -511,7 +682,7 @@ TOOLS_HTML = """
             await fetch('/tools/chat/api', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: 'msg=' + encodeURIComponent(msg)
+                body: 'msg=' + encodeURIComponent(msg) + '&sender_id=' + encodeURIComponent(myClientId)
             });
             fetchChat();
         }
@@ -642,7 +813,7 @@ def unblock_ip(ip):
 
 @app.route('/tools')
 def tools_page():
-    return render_template_string(TOOLS_HTML, clip=tools_state["clipboard"])
+    return render_template_string(TOOLS_HTML, clip=tools_state["clipboard"], my_ip=request.remote_addr)
 
 @app.route('/tools/clip', methods=['POST'])
 def update_clip():
@@ -652,8 +823,14 @@ def update_clip():
 @app.route('/tools/chat/api', methods=['POST'])
 def chat_api():
     msg = request.form.get("msg", "").strip()
+    sender_id = request.form.get("sender_id", "").strip()
     if msg:
-        tools_state["chat"].append({"ip": request.remote_addr, "msg": msg, "time": datetime.datetime.now().strftime("%H:%M:%S")})
+        tools_state["chat"].append({
+            "ip": request.remote_addr,
+            "sender_id": sender_id,
+            "msg": msg,
+            "time": datetime.datetime.now().strftime("%H:%M:%S")
+        })
         if len(tools_state["chat"]) > 50: tools_state["chat"].pop(0)
     return jsonify({"status": "ok"})
 

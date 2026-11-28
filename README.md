@@ -24,8 +24,11 @@ With its dark glassmorphism interface, it feels premium while remaining incredib
 
 ### 🎨 Beautiful & Responsive UI
 - **Dark Glassmorphism Design:** Modern aesthetic with frosted panels, Inter typography, and micro-animations.
-- **Split-Pane Architecture:** Persistent file tree on the left, seamless inline file preview on the right.
-- **Mobile Friendly:** Fully responsive for viewing on phones or tablets.
+- **Adaptive Layout:** Seamlessly scales across PC, laptop, tablet, and mobile phone viewports.
+- **Mobile Dual-View Navigation:** On mobile screens, file browsing smoothly switches into a focused full-screen preview with an instant `← Files` back button.
+- **Active Selection & Preview Toolbar:** Highlighted active file tracking, accompanied by quick actions for downloading, copying shareable URLs, and opening previews in new tabs.
+- **AJAX Uploads with Progress:** Real-time upload progress feedback with drag-and-drop and animated status bars.
+- **Smart Search:** Instant file filtering with auto-expanding folders and clear empty state indicators.
 
 ### ⚡ Seamless Sharing & "Everyday" Tools
 - **Drag & Drop Uploads:** Just drag files onto the UI to securely upload them (if enabled).
@@ -36,10 +39,11 @@ With its dark glassmorphism interface, it feels premium while remaining incredib
 - **Native Media Viewers:** Wraps images, `<video>`, and `<audio>` files in centered, dark-themed players rather than relying on unstyled browser defaults.
 
 ### 🛡️ SecOps Arsenal & Security Hardenings
-- **Admin Matrix:** Real-time telemetry showing connected nodes and network activity.
-- **Path Traversal Protection:** Hardened backend utilizing `os.path.realpath` to prevent directory escape attacks.
-- **XSS Mitigations:** All code previews are strictly `html.escaped`, and markdown rendering uses `DOMPurify` to sanitize HTML output, preventing Cross-Site Scripting.
-- **Built-in Toolkit:** Includes client-side Base64 encoding, SHA-256 hashing, JSON formatting, and Password Generation.
+- **WhatsApp-Style Node Comm-Link:** Real-time chat with message bubbles aligned by sender (your messages on the right in emerald, incoming on the left in dark slate) with color-coded nodes.
+- **Shared Clipboard:** Instantly sync text snippets across devices on the network.
+- **Utility Toolkit:** Base64 / URL Encoder, SHA-256 Hasher, JSON formatter, and Password Generator.
+- **Admin Matrix:** Real-time telemetry showing connected nodes, request paths, and ban/unban capabilities.
+- **Hardened Security:** AES-encrypted file storage option (`.enc`), path traversal mitigation with `os.path.realpath`, and HTML/DOM sanitization.
 
 ---
 
